@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Child Arrangements Planner</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#f0f2f5;color:#2d3748;min-height:100vh}
+.header{background:#1a3a5c;color:#fff;padding:18px 28px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.header h1{font-size:20px;font-weight:700}
+.header p{font-size:12px;opacity:.65;margin-top:3px}
+.header-brand{font-size:13px;font-weight:600;letter-spacing:1px;opacity:.6;text-transform:uppercase}
+.container{max-width:1440px;margin:0 auto;padding:20px}
+.panel{background:#fff;border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.section-title{font-size:14px;font-weight:700;color:#1a3a5c;margin-bottom:14px}
+
+/* Controls */
+.controls-row{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.cg{display:flex;flex-direction:column;gap:5px}
+.cg label{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px}
+.cg select,.cg input[type=text]{padding:8px 11px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;transition:border .15s}
+.cg select:focus,.cg input[type=text]:focus{border-color:#4a90d9}
+.pin{display:flex;align-items:center;gap:7px}
+.cdot{width:13px;height:13px;border-radius:50%;flex-shrink:0}
+
+/* School finder */
+.search-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.search-row input{flex:1;min-width:220px;padding:10px 14px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:14px;outline:none;transition:border .15s}
+.search-row input:focus{border-color:#4a90d9}
+.btn-search{padding:10px 20px;background:#1a3a5c;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;transition:background .15s}
+.btn-search:hover{background:#244a73}
+.btn-search:disabled{opacity:.5;cursor:not-allowed}
+.search-results{margin-top:10px;border:1.5px solid #e2e8f0;border-radius:8px;overflow:hidden;display:none}
+.search-result-item{padding:10px 14px;cursor:pointer;border-bottom:1px solid #f0f2f5;font-size:13px;transition:background .1s}
+.search-result-item:last-child{border-bottom:none}
+.search-result-item:hover{background:#f0f6ff}
+.search-result-name{font-weight:600;color:#1a3a5c}
+.search-result-meta{font-size:11px;color:#888;margin-top:2px}
+.search-msg{padding:12px 14px;font-size:13px;color:#718096;font-style:italic}
+.selected-school-box{margin-top:12px;background:#f0f6ff;border:1.5px solid #c3daf5;border-radius:8px;padding:12px 16px;display:none}
+.selected-school-box .school-name{font-weight:700;color:#1a3a5c;font-size:14px}
+.selected-school-box .school-meta{font-size:12px;color:#718096;margin-top:3px}
+.selected-school-box .school-dates-note{font-size:12px;color:#555;margin-top:6px;padding-top:6px;border-top:1px solid #d4e8f7}
+.clear-school{float:right;font-size:11px;color:#888;cursor:pointer;text-decoration:underline;margin-top:2px}
+.la-fallback{margin-top:12px;padding-top:12px;border-top:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.la-fallback label{font-size:12px;color:#718096}
+.la-fallback select{padding:7px 10px;border:1.5px solid #e2e8f0;border-radius:7px;font-size:13px;outline:none}
+.la-fallback select:focus{border-color:#4a90d9}
+
+/* Mode toggle */
+.mode-toggle{display:flex;gap:0;background:#f0f2f5;border-radius:9px;padding:3px;margin-bottom:16px;width:fit-content}
+.mode-btn{padding:8px 18px;border:none;background:transparent;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;color:#718096;transition:all .15s}
+.mode-btn.active{background:#fff;color:#1a3a5c;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+
+/* Single preset cards */
+.preset-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:760px){.preset-grid{grid-template-columns:1fr}}
+.pc{border:2px solid #e8edf4;border-radius:10px;padding:16px;background:#fff;transition:border-color .2s}
+.pc:hover{border-color:#4a90d9;background:#f8fbff}
+.pc h3{font-size:13px;font-weight:700;color:#1a3a5c;margin-bottom:5px}
+.pc p{font-size:12px;color:#718096;line-height:1.55}
+.pc-actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+.pb{padding:6px 13px;border-radius:6px;border:1.5px solid #cbd5e0;background:#fff;font-size:12px;font-weight:500;cursor:pointer;transition:all .15s;color:#2d3748}
+.pb:hover{background:#1a3a5c;color:#fff;border-color:#1a3a5c}
+
+/* Split mode */
+.split-grid{display:grid;grid-template-columns:1fr 1px 1fr;gap:0}
+@media(max-width:680px){.split-grid{grid-template-columns:1fr;}}
+.split-divider{background:#e2e8f0;margin:0 20px}
+@media(max-width:680px){.split-divider{height:1px;margin:16px 0;width:100%}}
+.split-col{padding:0 20px}
+@media(max-width:680px){.split-col{padding:0}}
+.split-col-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #e2e8f0}
+.split-col-header strong{font-size:14px;color:#1a3a5c}
+.split-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px}
+.split-badge.term{background:#dbeafe;color:#1e40af}
+.split-badge.hol{background:#fef3c7;color:#92400e}
+.spr{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid #f0f2f5;gap:8px}
+.spr:last-of-type{border-bottom:none}
+.spr-label{font-size:12px;font-weight:600;color:#4a5568}
+.spr-btns{display:flex;gap:5px}
+.sbt{padding:5px 11px;border-radius:6px;border:1.5px solid #e2e8f0;background:#fff;font-size:11px;font-weight:600;cursor:pointer;transition:all .15s;color:#4a5568}
+.sbt:hover{border-color:#4a90d9;color:#4a90d9}
+.sbt.sel-term{background:#4a90d9;border-color:#4a90d9;color:#fff}
+.sbt.sel-hol{background:#e8704a;border-color:#e8704a;color:#fff}
+.split-selection{margin-top:10px;padding:8px 12px;background:#f7fafc;border-radius:7px;font-size:12px;color:#718096;min-height:34px;border:1px dashed #e2e8f0}
+.split-selection.chosen{background:#f0f6ff;border:1px solid #c3daf5;color:#1a3a5c;font-weight:500}
+.apply-split-btn{margin-top:16px;padding:11px 24px;background:#1a3a5c;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}
+.apply-split-btn:hover{background:#244a73}
+
+/* Fortnight template */
+.ft-card{border:2px solid #e8edf4;border-radius:10px;padding:16px;margin-top:14px;background:#fafbfd}
+.ft-card h3{font-size:13px;font-weight:700;color:#1a3a5c;margin-bottom:4px}
+.ft-card p{font-size:12px;color:#718096;line-height:1.5;margin-bottom:12px}
+.ft-label-row{display:flex;align-items:center;gap:3px;margin-bottom:3px}
+.ft-row{display:flex;align-items:center;gap:3px;margin-bottom:3px}
+.ft-week-lbl{font-size:10px;font-weight:700;color:#a0aec0;width:30px;text-align:right;padding-right:5px;flex-shrink:0}
+.ft-day-lbl{width:36px;text-align:center;font-size:10px;font-weight:700;color:#a0aec0}
+.ft-day{width:36px;height:36px;border-radius:6px;border:2px solid #e2e8f0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#c0c8d4;transition:all .12s;user-select:none;-webkit-user-select:none;flex-shrink:0}
+.ft-day:hover{border-color:#4a90d9;color:#4a90d9}
+.ft-day.p1{background:#4a90d9;border-color:#4a90d9;color:#fff}
+.ft-day.p2{background:#e8704a;border-color:#e8704a;color:#fff}
+.ft-split-sep{border-top:1px solid #e2e8f0;margin:10px 0 8px}
+.ft-split-label{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+
+/* Holiday period rows */
+.hpr-wrap{border-bottom:1px solid #f0f2f5}.hpr-wrap:last-of-type{border-bottom:none}
+.hpr{display:flex;align-items:center;gap:8px;padding:7px 0}
+.hpr-info{flex:0 0 126px}
+.hpr-name{font-size:12px;font-weight:600;color:#4a5568;display:block}
+.hpr-dates{font-size:10px;color:#a0aec0;display:block;margin-top:1px}
+.hpr-select{flex:1;min-width:0;padding:5px 7px;border:1.5px solid #e2e8f0;border-radius:6px;font-size:11px;outline:none;background:#fff;color:#2d3748;cursor:pointer;transition:border .15s}
+.hpr-select:focus{border-color:#4a90d9}
+.hpr-select.active{border-color:#e8704a;background:#fffaf8}
+.hpr-ft{background:#fffaf8;border:1px solid #fde8df;border-radius:7px;padding:8px 10px;margin:0 0 8px}
+
+/* Brush */
+.brush-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brush-label{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px}
+.brush-btns{display:flex;gap:7px}
+.bb{padding:7px 16px;border-radius:8px;border:2px solid #e2e8f0;background:#fff;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.bb.p1c{border-color:#4a90d9;color:#4a90d9}
+.bb.p1c.active{background:#4a90d9;color:#fff}
+.bb.p2c{border-color:#e8704a;color:#e8704a}
+.bb.p2c.active{background:#e8704a;color:#fff}
+.bb.clr{border-color:#a0aec0;color:#a0aec0}
+.bb.clr.active{background:#a0aec0;color:#fff}
+.brush-hint{font-size:12px;color:#a0aec0}
+
+/* Stats */
+.stats-row{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.si{display:flex;align-items:center;gap:6px}
+.sdot{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+.slabel{font-size:13px;color:#718096}
+.sval{font-size:15px;font-weight:700;color:#2d3748}
+.spct{font-size:12px;color:#a0aec0;margin-left:2px}
+.sbar{flex:1;min-width:160px;height:9px;background:#edf2f7;border-radius:5px;overflow:hidden;display:flex}
+.sb1{background:#4a90d9;transition:width .35s}
+.sb2{background:#e8704a;transition:width .35s}
+.sun{font-size:12px;color:#a0aec0;margin-left:auto}
+
+/* Actions */
+.action-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.btn{padding:9px 18px;border-radius:8px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:all .15s}
+.btn-pri{background:#1a3a5c;color:#fff}
+.btn-pri:hover{background:#244a73}
+.btn-sec{background:#fff;color:#2d3748;border:1.5px solid #e2e8f0}
+.btn-sec:hover{background:#f7fafc}
+.btn-danger{background:#fff;color:#e53e3e;border:1.5px solid #e53e3e}
+.btn-danger:hover{background:#e53e3e;color:#fff}
+
+/* Calendar */
+.cal-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+@media(max-width:1100px){.cal-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:750px){.cal-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.cal-grid{grid-template-columns:1fr}}
+.mc{background:#fff;border-radius:12px;padding:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.mt{font-size:13px;font-weight:700;color:#1a3a5c;text-align:center;margin-bottom:10px}
+.dh{display:grid;grid-template-columns:repeat(7,1fr);margin-bottom:3px}
+.dhc{text-align:center;font-size:10px;font-weight:700;color:#a0aec0;padding:1px 0}
+.dhc.wknd{color:#cbd5e0}
+.dg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.dc{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:11px;cursor:pointer;transition:transform .1s,opacity .1s;position:relative;user-select:none;-webkit-user-select:none;font-weight:500}
+.dc:not(.emp):hover{opacity:.82;transform:scale(1.08)}
+.emp{cursor:default;pointer-events:none}
+.dc.una{background:#edf2f7;color:#a0aec0}
+.dc.hol.una{background:#e6f7ee;color:#aac}
+.dc.p1{background:#4a90d9;color:#fff;font-weight:700}
+.dc.p2{background:#e8704a;color:#fff;font-weight:700}
+.dc.today{box-shadow:inset 0 0 0 2px rgba(0,0,0,.3)}
+.dc.wknd.una{background:#f7f8fa;color:#b8c0cc}
+.dc.wknd.hol.una{background:#eaf6f0;color:#b8c0cc}
+.ms{display:flex;justify-content:center;gap:12px;margin-top:10px;font-size:11px;color:#a0aec0;border-top:1px solid #f0f2f5;padding-top:8px}
+
+/* Legend */
+.legend{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:5px;font-size:12px;color:#718096}
+.ld{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+
+.footer{text-align:center;padding:16px;color:#a0aec0;font-size:11px;line-height:1.7}
+
+/* Loading spinner */
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid #e2e8f0;border-top-color:#4a90d9;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+@media print{
+  .panel.no-print,.action-row{display:none!important}
+  body{background:#fff}
+  .cal-grid{grid-template-columns:repeat(4,1fr)}
+  .dc{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mc{box-shadow:none;border:1px solid #e2e8f0;page-break-inside:avoid}
+  .container{padding:8px}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>Child Arrangements Planner</h1>
+    <p>Plan parenting time across the school year &mdash; England</p>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Settings -->
+  <div class="panel no-print">
+    <div class="controls-row">
+      <div class="cg">
+        <label>School Year</label>
+        <select id="schoolYear"></select>
+      </div>
+      <div class="cg">
+        <label>Parent 1</label>
+        <div class="pin">
+          <div class="cdot" style="background:#4a90d9"></div>
+          <input type="text" id="p1Name" value="Parent 1" maxlength="20" style="width:140px">
+        </div>
+      </div>
+      <div class="cg">
+        <label>Parent 2</label>
+        <div class="pin">
+          <div class="cdot" style="background:#e8704a"></div>
+          <input type="text" id="p2Name" value="Parent 2" maxlength="20" style="width:140px">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- School Finder -->
+  <div class="panel no-print">
+    <div class="section-title">School Finder</div>
+    <p style="font-size:12px;color:#718096;margin-bottom:12px">Find your child's school to mark their specific term dates on the calendar. These can then be used to set different arrangements for term time and school holidays.</p>
+    <div class="search-row">
+      <input type="text" id="schoolSearch" placeholder="Type school name (e.g. Greenfield Primary, Manchester)&hellip;" onkeydown="if(event.key==='Enter')doSchoolSearch()">
+      <button class="btn-search" id="searchBtn" onclick="doSchoolSearch()">Search</button>
+    </div>
+    <div class="search-results" id="searchResults"></div>
+    <div class="selected-school-box" id="selectedSchoolBox">
+      <span class="clear-school" onclick="clearSchool()">&#10005; Clear</span>
+      <div class="school-name" id="selSchoolName"></div>
+      <div class="school-meta" id="selSchoolMeta"></div>
+      <div class="school-dates-note" id="selSchoolDates"></div>
+    </div>
+    <div class="la-fallback">
+      <label>Or select local authority directly:</label>
+      <select id="laSelect" onchange="selectLA()">
+        <option value="">-- National average --</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Arrangements -->
+  <div class="panel no-print">
+    <div class="section-title">Arrangements</div>
+
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeAll" onclick="setMode('all')">Same arrangement all year</button>
+      <button class="mode-btn" id="modeSplit" onclick="setMode('split')">Different for term time &amp; holidays</button>
+    </div>
+
+    <!-- Single mode -->
+    <div id="singleMode">
+      <div class="preset-grid">
+        <div class="pc">
+          <h3>Week On / Week Off</h3>
+          <p>The child alternates a full week with each parent. Simple, predictable, and suited to older children.</p>
+          <div class="pc-actions">
+            <button class="pb" onclick="applyPreset('weekly','p1')">Start with <span class="pn1">Parent 1</span></button>
+            <button class="pb" onclick="applyPreset('weekly','p2')">Start with <span class="pn2">Parent 2</span></button>
+          </div>
+        </div>
+        <div class="pc">
+          <h3>2&#8202;&ndash;&#8202;2&#8202;&ndash;&#8202;5&#8202;&ndash;&#8202;5 Rotation</h3>
+          <p>14-day cycle: 2 nights with one parent, 2 with the other, then 5 with each. Regular contact for both.</p>
+          <div class="pc-actions">
+            <button class="pb" onclick="applyPreset('2255','p1')">Start with <span class="pn1">Parent 1</span></button>
+            <button class="pb" onclick="applyPreset('2255','p2')">Start with <span class="pn2">Parent 2</span></button>
+          </div>
+        </div>
+        <div class="pc">
+          <h3>Primary Carer Arrangement</h3>
+          <p>One parent as primary carer. The other has alternate weekend overnights (Fri &amp; Sat) plus one midweek night (Wed).</p>
+          <div class="pc-actions">
+            <button class="pb" onclick="applyPreset('primary','p1p2')"><span class="pn1">Parent 1</span> primary</button>
+            <button class="pb" onclick="applyPreset('primary','p2p1')"><span class="pn2">Parent 2</span> primary</button>
+          </div>
+        </div>
+        <div class="pc">
+          <h3>2&ndash;2&ndash;3 Schedule</h3>
+          <p>2 days with one parent, 2 with the other, then 3 back with the first. The following week the pattern reverses. Gives both parents weekday and weekend time in a 14-day cycle.</p>
+          <div class="pc-actions">
+            <button class="pb" onclick="applyPreset('223','p1')">Start with <span class="pn1">Parent 1</span></button>
+            <button class="pb" onclick="applyPreset('223','p2')">Start with <span class="pn2">Parent 2</span></button>
+          </div>
+        </div>
+        <div class="pc">
+          <h3>3&ndash;4&ndash;4&ndash;3 Schedule</h3>
+          <p>3 days with one parent then 4 with the other, flipping the next week to 4 then 3. A consistent rhythm with fewer handovers, sharing time equally over a fortnight.</p>
+          <div class="pc-actions">
+            <button class="pb" onclick="applyPreset('3443','p1')">Start with <span class="pn1">Parent 1</span></button>
+            <button class="pb" onclick="applyPreset('3443','p2')">Start with <span class="pn2">Parent 2</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom fortnight (single mode) -->
+      <div class="ft-card">
+        <h3>Custom Fortnight Pattern</h3>
+        <p>Select <strong><span class="pn1">Parent 1</span></strong> or <strong><span class="pn2">Parent 2</span></strong> from the paint mode below, then click each day to build your own two-week schedule. Weeks run Saturday&nbsp;&rarr;&nbsp;Friday. Hit <em>Repeat all year</em> when ready.</p>
+        <div id="ftSingle"></div>
+        <div class="pc-actions" style="margin-top:10px">
+          <button class="pb" onclick="applyFortnightPreset('single')">Repeat this pattern all year</button>
+          <button class="pb" style="color:#a0aec0;border-color:#e2e8f0" onclick="clearFtTemplate('single')">Clear template</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Split mode -->
+    <div id="splitMode" style="display:none">
+      <div class="split-grid">
+
+        <div class="split-col">
+          <div class="split-col-header">
+            <span class="split-badge term">TERM TIME</span>
+            <strong>During school term</strong>
+          </div>
+          <div class="spr">
+            <span class="spr-label">Week on / Week off</span>
+            <div class="spr-btns">
+              <button class="sbt" id="t-weekly-p1" onclick="selectSplitPreset('term','weekly','p1',this)">Start: <span class="pn1">P1</span></button>
+              <button class="sbt" id="t-weekly-p2" onclick="selectSplitPreset('term','weekly','p2',this)">Start: <span class="pn2">P2</span></button>
+            </div>
+          </div>
+          <div class="spr">
+            <span class="spr-label">2&ndash;2&ndash;5&ndash;5 Rotation</span>
+            <div class="spr-btns">
+              <button class="sbt" id="t-2255-p1" onclick="selectSplitPreset('term','2255','p1',this)">Start: <span class="pn1">P1</span></button>
+              <button class="sbt" id="t-2255-p2" onclick="selectSplitPreset('term','2255','p2',this)">Start: <span class="pn2">P2</span></button>
+            </div>
+          </div>
+          <div class="spr">
+            <span class="spr-label">Primary carer</span>
+            <div class="spr-btns">
+              <button class="sbt" id="t-primary-p1p2" onclick="selectSplitPreset('term','primary','p1p2',this)"><span class="pn1">P1</span> primary</button>
+              <button class="sbt" id="t-primary-p2p1" onclick="selectSplitPreset('term','primary','p2p1',this)"><span class="pn2">P2</span> primary</button>
+            </div>
+          </div>
+          <div class="spr">
+            <span class="spr-label">2&ndash;2&ndash;3</span>
+            <div class="spr-btns">
+              <button class="sbt" id="t-223-p1" onclick="selectSplitPreset('term','223','p1',this)">Start: <span class="pn1">P1</span></button>
+              <button class="sbt" id="t-223-p2" onclick="selectSplitPreset('term','223','p2',this)">Start: <span class="pn2">P2</span></button>
+            </div>
+          </div>
+          <div class="spr">
+            <span class="spr-label">3&ndash;4&ndash;4&ndash;3</span>
+            <div class="spr-btns">
+              <button class="sbt" id="t-3443-p1" onclick="selectSplitPreset('term','3443','p1',this)">Start: <span class="pn1">P1</span></button>
+              <button class="sbt" id="t-3443-p2" onclick="selectSplitPreset('term','3443','p2',this)">Start: <span class="pn2">P2</span></button>
+            </div>
+          </div>
+          <div class="split-selection" id="termSelection">No arrangement selected</div>
+          <div class="ft-split-sep"></div>
+          <div class="ft-split-label">Custom fortnight</div>
+          <div id="ftTerm"></div>
+          <button class="sbt sel-term" style="margin-top:8px;padding:6px 12px;font-size:11px" onclick="applyFortnightPreset('term')">Apply term fortnight to calendar</button>
+          &nbsp;<button class="sbt" style="margin-top:8px;padding:6px 10px;font-size:11px;color:#a0aec0;border-color:#e2e8f0" onclick="clearFtTemplate('term')">Clear</button>
+        </div>
+
+        <div class="split-divider"></div>
+
+        <div class="split-col">
+          <div class="split-col-header">
+            <span class="split-badge hol">HOLIDAYS</span>
+            <strong>Each holiday period</strong>
+          </div>
+
+          <div class="hpr-wrap">
+            <div class="hpr"><div class="hpr-info"><span class="hpr-name">October half term</span><span class="hpr-dates" id="hpd-oct"></span></div><select class="hpr-select" id="hps-oct" onchange="setHolPeriod('oct',this)"></select></div>
+            <div class="hpr-ft" id="hpft-oct" style="display:none"><div id="ftHol-oct"></div><button class="sbt" style="margin-top:6px;font-size:10px;color:#a0aec0;border-color:#e2e8f0" onclick="clearFtTemplate('hol-oct')">Clear</button></div>
+          </div>
+          <div class="hpr-wrap">
+            <div class="hpr"><div class="hpr-info"><span class="hpr-name">Christmas holidays</span><span class="hpr-dates" id="hpd-xmas"></span></div><select class="hpr-select" id="hps-xmas" onchange="setHolPeriod('xmas',this)"></select></div>
+            <div class="hpr-ft" id="hpft-xmas" style="display:none"><div id="ftHol-xmas"></div><button class="sbt" style="margin-top:6px;font-size:10px;color:#a0aec0;border-color:#e2e8f0" onclick="clearFtTemplate('hol-xmas')">Clear</button></div>
+          </div>
+          <div class="hpr-wrap">
+            <div class="hpr"><div class="hpr-info"><span class="hpr-name">February half term</span><span class="hpr-dates" id="hpd-feb"></span></div><select class="hpr-select" id="hps-feb" onchange="setHolPeriod('feb',this)"></select></div>
+            <div class="hpr-ft" id="hpft-feb" style="display:none"><div id="ftHol-feb"></div><button class="sbt" style="margin-top:6px;font-size:10px;color:#a0aec0;border-color:#e2e8f0" onclick="clearFtTemplate('hol-feb')">Clear</button></div>
+          </div>
+          <div class="hpr-wrap">
+            <div class="hpr"><div class="hpr-info"><span class="hpr-name">Easter holidays</span><span class="hpr-dates" id="hpd-easter"></span></div><select class="hpr-select" id="hps-easter" onchange="setHolPeriod('easter',this)"></select></div>
+            <div class="hpr-ft" id="hpft-easter" style="display:none"><div id="ftHol-easter"></div><button class="sbt" style="margin-top:6px;font-size:10px;color:#a0aec0;border-color:#e2e8f0" onclick="clearFtTemplate('hol-easter')">Clear</button></div>
+          </div>
+          <div class="hpr-wrap">
+            <div class="hpr"><div class="hpr-info"><span class="hpr-name">May half term</span><span class="hpr-dates" id="hpd-may"></span></div><select class="hpr-select" id="hps-may" onchange="setHolPeriod('may',this)"></select></div>
+            <div class="hpr-ft" id="hpft-may" style="display:none"><div id="ftHol-may"></div><button class="sbt" style="margin-top:6px;font-size:10px;color:#a0aec0;border-color:#e2e8f0" onclick="clearFtTemplate('hol-may')">Clear</button></div>
+          </div>
+          <div class="hpr-wrap">
+            <div class="hpr"><div class="hpr-info"><span class="hpr-name">Summer holidays</span><span class="hpr-dates" id="hpd-summer"></span></div><select class="hpr-select" id="hps-summer" onchange="setHolPeriod('summer',this)"></select></div>
+            <div class="hpr-ft" id="hpft-summer" style="display:none"><div id="ftHol-summer"></div><button class="sbt" style="margin-top:6px;font-size:10px;color:#a0aec0;border-color:#e2e8f0" onclick="clearFtTemplate('hol-summer')">Clear</button></div>
+          </div>
+        </div>
+
+      </div>
+      <button class="apply-split-btn" onclick="applySplitArrangement()">Apply arrangements to calendar</button>
+    </div>
+  </div>
+
+  <!-- Brush -->
+  <div class="panel no-print">
+    <div class="brush-row">
+      <span class="brush-label">Paint mode:</span>
+      <div class="brush-btns">
+        <button class="bb p1c active" id="bbP1" onclick="setBrush('p1')"><span class="pn1">Parent 1</span></button>
+        <button class="bb p2c" id="bbP2" onclick="setBrush('p2')"><span class="pn2">Parent 2</span></button>
+        <button class="bb clr" id="bbClr" onclick="setBrush('clr')">Clear</button>
+      </div>
+      <span class="brush-hint">Click or drag to assign days on the calendar</span>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="panel">
+    <div class="stats-row">
+      <div class="si">
+        <div class="sdot" style="background:#4a90d9"></div>
+        <span class="slabel pn1">Parent 1</span>:&nbsp;<span class="sval" id="stP1">0</span>&nbsp;nights<span class="spct" id="stP1p"></span>
+      </div>
+      <div class="sbar">
+        <div class="sb1" id="sbarP1" style="width:50%"></div>
+        <div class="sb2" id="sbarP2" style="width:50%"></div>
+      </div>
+      <div class="si">
+        <div class="sdot" style="background:#e8704a"></div>
+        <span class="slabel pn2">Parent 2</span>:&nbsp;<span class="sval" id="stP2">0</span>&nbsp;nights<span class="spct" id="stP2p"></span>
+      </div>
+      <div class="sun" id="stUna">0 unassigned</div>
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="action-row">
+    <button class="btn btn-pri" onclick="window.print()">Print / Save as PDF</button>
+    <button class="btn btn-sec" onclick="doExportCSV()">Export CSV</button>
+    <button class="btn btn-sec" onclick="doSave()">Save Progress</button>
+    <button class="btn btn-danger" onclick="doClear()">Clear All</button>
+  </div>
+
+  <!-- Calendar -->
+  <div class="cal-grid" id="calGrid"></div>
+
+  <!-- Legend -->
+  <div class="panel">
+    <div class="legend">
+      <div class="li"><div class="ld" style="background:#4a90d9"></div><span class="pn1">Parent 1</span></div>
+      <div class="li"><div class="ld" style="background:#e8704a"></div><span class="pn2">Parent 2</span></div>
+      <div class="li"><div class="ld" style="background:#edf2f7;border:1px solid #ddd"></div>Unassigned (term)</div>
+      <div class="li"><div class="ld" style="background:#e6f7ee;border:1px solid #c6e8d4"></div>Unassigned (holiday)</div>
+      <div class="li"><div class="ld" style="background:#edf2f7;box-shadow:inset 0 0 0 2px rgba(0,0,0,.25)"></div>Today</div>
+    </div>
+  </div>
+
+  <div class="footer">
+    School dates sourced from OpenStreetMap / Nominatim and approximate England LA averages. Always verify term dates with your child's school.<br>
+    This tool does not constitute legal advice. For binding arrangements, consult a family lawyer.
+  </div>
+
+</div>
+
+<script>
+// ─── Term periods data (when school IS in session) ─────────────────────────
+// Anything within the school year (Sep–Aug) outside these periods = holiday
+const TERM_PERIODS = {
+  national:{
+    2023:[['2023-09-06','2023-10-20'],['2023-10-30','2023-12-20'],['2024-01-08','2024-02-09'],['2024-02-19','2024-03-28'],['2024-04-15','2024-05-24'],['2024-06-03','2024-07-19']],
+    2024:[['2024-09-04','2024-10-25'],['2024-11-04','2024-12-20'],['2025-01-06','2025-02-14'],['2025-02-24','2025-04-11'],['2025-04-28','2025-05-23'],['2025-06-02','2025-07-18']],
+    2025:[['2025-09-03','2025-10-24'],['2025-11-03','2025-12-19'],['2026-01-05','2026-02-13'],['2026-02-23','2026-04-02'],['2026-04-20','2026-05-22'],['2026-06-01','2026-07-17']],
+    2026:[['2026-09-02','2026-10-23'],['2026-11-02','2026-12-18'],['2027-01-04','2027-02-12'],['2027-02-22','2027-04-01'],['2027-04-19','2027-05-21'],['2027-05-31','2027-07-16']],
+    2027:[['2027-09-01','2027-10-22'],['2027-11-01','2027-12-17'],['2028-01-03','2028-02-11'],['2028-02-21','2028-04-05'],['2028-04-22','2028-05-24'],['2028-06-03','2028-07-18']],
+  },
+  // LA-specific overrides (add where known to differ materially)
+  birmingham:{
+    2025:[['2025-09-03','2025-10-24'],['2025-11-03','2025-12-19'],['2026-01-06','2026-02-13'],['2026-02-23','2026-04-03'],['2026-04-22','2026-05-22'],['2026-06-01','2026-07-17']],
+  },
+  leeds:{
+    2025:[['2025-09-03','2025-10-24'],['2025-11-03','2025-12-19'],['2026-01-05','2026-02-13'],['2026-02-23','2026-04-01'],['2026-04-20','2026-05-22'],['2026-06-02','2026-07-17']],
+  },
+  manchester:{
+    2025:[['2025-09-03','2025-10-24'],['2025-11-03','2025-12-19'],['2026-01-05','2026-02-13'],['2026-02-23','2026-04-02'],['2026-04-20','2026-05-22'],['2026-06-01','2026-07-17']],
+  },
+  kent:{
+    2025:[['2025-09-03','2025-10-24'],['2025-11-03','2025-12-19'],['2026-01-06','2026-02-13'],['2026-02-23','2026-04-02'],['2026-04-22','2026-05-22'],['2026-06-01','2026-07-17']],
+  },
+  essex:{
+    2025:[['2025-09-03','2025-10-24'],['2025-11-03','2025-12-19'],['2026-01-05','2026-02-13'],['2026-02-23','2026-04-02'],['2026-04-20','2026-05-22'],['2026-06-01','2026-07-17']],
+  },
+  hampshire:{
+    2025:[['2025-09-03','2025-10-24'],['2025-11-03','2025-12-19'],['2026-01-05','2026-02-13'],['2026-02-23','2026-04-01'],['2026-04-20','2026-05-22'],['2026-06-02','2026-07-17']],
+  },
+  hertfordshire:{
+    2025:[['2025-09-03','2025-10-24'],['2025-11-03','2025-12-19'],['2026-01-05','2026-02-13'],['2026-02-23','2026-04-02'],['2026-04-20','2026-05-22'],['2026-06-01','2026-07-17']],
+  },
+  surrey:{
+    2025:[['2025-09-03','2025-10-24'],['2025-11-03','2025-12-19'],['2026-01-05','2026-02-13'],['2026-02-23','2026-04-02'],['2026-04-22','2026-05-22'],['2026-06-01','2026-07-17']],
+  },
+};
+
+// ─── All English LAs for dropdown ─────────────────────────────────────────
+const LA_LIST = ['Barking and Dagenham','Barnet','Barnsley','Bath and North East Somerset','Bedford','Bexley','Birmingham','Blackburn with Darwen','Blackpool','Bolton','Bournemouth Christchurch and Poole','Bradford','Brent','Brighton and Hove','Bristol','Bromley','Buckinghamshire','Bury','Calderdale','Camden','Central Bedfordshire','Cheshire East','Cheshire West and Chester','City of London','Cornwall','Coventry','Croydon','Cumberland','Darlington','Derby','Derbyshire','Devon','Doncaster','Dorset','Dudley','Durham','Ealing','East Riding of Yorkshire','East Sussex','Enfield','Essex','Gateshead','Gloucestershire','Greenwich','Hackney','Halton','Hammersmith and Fulham','Hampshire','Haringey','Harrow','Hartlepool','Havering','Herefordshire','Hertfordshire','Hillingdon','Hounslow','Isle of Wight','Islington','Kensington and Chelsea','Kingston upon Hull','Kingston upon Thames','Kirklees','Knowsley','Lambeth','Lancashire','Leeds','Leicester','Leicestershire','Lewisham','Lincolnshire','Liverpool','Luton','Manchester','Medway','Merton','Middlesbrough','Milton Keynes','Newcastle upon Tyne','Newham','Norfolk','North East Lincolnshire','North Lincolnshire','North Northamptonshire','North Somerset','North Tyneside','North Yorkshire','Northumberland','Nottingham','Nottinghamshire','Oldham','Oxfordshire','Peterborough','Plymouth','Portsmouth','Reading','Redbridge','Redcar and Cleveland','Richmond upon Thames','Rochdale','Rotherham','Rutland','Salford','Sandwell','Sefton','Sheffield','Shropshire','Slough','Solihull','Somerset','South Gloucestershire','South Tyneside','Southampton','Southend-on-Sea','Southwark','St Helens','Staffordshire','Stockport','Stockton-on-Tees','Stoke-on-Trent','Suffolk','Sunderland','Surrey','Sutton','Swindon','Tameside','Telford and Wrekin','Thurrock','Torbay','Tower Hamlets','Trafford','Wakefield','Walsall','Waltham Forest','Wandsworth','Warrington','Warwickshire','West Berkshire','West Northamptonshire','West Sussex','Westminster','Westmorland and Furness','Wigan','Wiltshire','Windsor and Maidenhead','Wirral','Wokingham','Wolverhampton','Worcestershire','York'];
+
+// ─── State ─────────────────────────────────────────────────────────────────
+let arr = {};
+let brush = 'p1';
+let dragging = false;
+let curYear = 2025;
+let splitMode = false;
+let termPresetConfig = null;
+let holidayConfigs = {oct:null,xmas:null,feb:null,easter:null,may:null,summer:null};
+let activeLAKey = 'national';
+let selectedSchoolData = null;
+
+// ─── Helpers ───────────────────────────────────────────────────────────────
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DN=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function pad2(n){return String(n).padStart(2,'0')}
+function mkds(y,m,d){return `${y}-${pad2(m+1)}-${pad2(d)}`}
+function dim(y,m){return new Date(y,m+1,0).getDate()}
+function fdm(y,m){return(new Date(y,m,1).getDay()+6)%7} // 0=Mon
+
+function schoolYearMonths(y){
+  const ms=[];
+  for(let m=8;m<=11;m++) ms.push({y,m});
+  for(let m=0;m<=7;m++) ms.push({y:y+1,m});
+  return ms;
+}
+function allDates(y){
+  return schoolYearMonths(y).flatMap(({y:yr,m})=>{
+    const out=[];
+    for(let d=1;d<=dim(yr,m);d++) out.push({ds:mkds(yr,m,d),y:yr,m,d});
+    return out;
+  });
+}
+
+// ─── Holiday detection ─────────────────────────────────────────────────────
+function getTermPeriods(){
+  const la=activeLAKey;
+  const laData=TERM_PERIODS[la]||{};
+  return laData[curYear]||TERM_PERIODS.national[curYear]||[];
+}
+
+function isHoliday(ds){
+  const periods=getTermPeriods();
+  const d=+new Date(ds+'T00:00:00');
+  return !periods.some(([s,e])=>d>=+new Date(s+'T00:00:00')&&d<=+new Date(e+'T00:00:00'));
+}
+
+// ─── Render ────────────────────────────────────────────────────────────────
+function render(){
+  const grid=document.getElementById('calGrid');
+  grid.innerHTML='';
+  const now=new Date();
+  const todayDs=mkds(now.getFullYear(),now.getMonth(),now.getDate());
+
+  schoolYearMonths(curYear).forEach(({y,m})=>{
+    const card=document.createElement('div');
+    card.className='mc';
+    const title=document.createElement('div');
+    title.className='mt';
+    title.textContent=`${MN[m]} ${y}`;
+    card.appendChild(title);
+
+    const dh=document.createElement('div');
+    dh.className='dh';
+    DN.forEach((n,i)=>{
+      const c=document.createElement('div');
+      c.className='dhc'+(i>=5?' wknd':'');
+      c.textContent=n;
+      dh.appendChild(c);
+    });
+    card.appendChild(dh);
+
+    const dg=document.createElement('div');
+    dg.className='dg';
+    const first=fdm(y,m);
+    const days=dim(y,m);
+    for(let i=0;i<first;i++){const e=document.createElement('div');e.className='dc emp';dg.appendChild(e);}
+
+    let p1c=0,p2c=0;
+    for(let day=1;day<=days;day++){
+      const date=mkds(y,m,day);
+      const val=arr[date]||null;
+      const hol=isHoliday(date);
+      const dow=(first+day-1)%7;
+      const isWknd=dow>=5;
+      const isToday=date===todayDs;
+
+      const cell=document.createElement('div');
+      cell.className=['dc',val||'una',hol?'hol':'',isWknd?'wknd':'',isToday?'today':''].filter(Boolean).join(' ');
+      cell.textContent=day;
+      cell.dataset.date=date;
+
+      if(val==='p1')p1c++;
+      else if(val==='p2')p2c++;
+
+      const pname=val==='p1'?p1n():val==='p2'?p2n():'Unassigned';
+      cell.title=`${MN[m]} ${day}: ${pname}${hol?' (holiday)':' (term)'}`;
+
+      cell.addEventListener('mousedown',e=>{e.preventDefault();dragging=true;applyBrush(date)});
+      cell.addEventListener('mouseover',()=>{if(dragging)applyBrush(date)});
+      cell.addEventListener('touchstart',e=>{e.preventDefault();dragging=true;applyBrush(date)},{passive:false});
+      cell.addEventListener('touchmove',e=>{
+        e.preventDefault();
+        const t=e.touches[0];
+        const el=document.elementFromPoint(t.clientX,t.clientY);
+        if(el&&el.dataset&&el.dataset.date)applyBrush(el.dataset.date);
+      },{passive:false});
+
+      dg.appendChild(cell);
+    }
+
+    const total=first+days;
+    const rem=total%7;
+    if(rem!==0)for(let i=rem;i<7;i++){const e=document.createElement('div');e.className='dc emp';dg.appendChild(e);}
+    card.appendChild(dg);
+
+    const ms=document.createElement('div');
+    ms.className='ms';
+    ms.innerHTML=`<span style="color:#4a90d9">${p1n().split(' ')[0]}: <b>${p1c}</b></span><span style="color:#e8704a">${p2n().split(' ')[0]}: <b>${p2c}</b></span>`;
+    card.appendChild(ms);
+    grid.appendChild(card);
+  });
+}
+
+function p1n(){return document.getElementById('p1Name').value||'Parent 1'}
+function p2n(){return document.getElementById('p2Name').value||'Parent 2'}
+
+function applyBrush(date){
+  const newVal=brush==='clr'?null:brush;
+  if((arr[date]||null)===newVal)return;
+  if(newVal===null)delete arr[date];else arr[date]=newVal;
+  const cell=document.querySelector(`[data-date="${date}"]`);
+  if(cell){
+    cell.className=cell.className.replace(/\bp1\b|\bp2\b|\buna\b/g,'').trim();
+    cell.classList.add(newVal||'una');
+  }
+  updateStats();
+  autoSave();
+}
+
+document.addEventListener('mouseup',()=>{dragging=false});
+document.addEventListener('touchend',()=>{dragging=false});
+
+function setBrush(b){
+  brush=b;
+  document.querySelectorAll('.bb').forEach(el=>el.classList.remove('active'));
+  document.getElementById(b==='p1'?'bbP1':b==='p2'?'bbP2':'bbClr').classList.add('active');
+}
+
+// ─── Stats ─────────────────────────────────────────────────────────────────
+function updateStats(){
+  let p1=0,p2=0,una=0;
+  schoolYearMonths(curYear).forEach(({y,m})=>{
+    for(let d=1;d<=dim(y,m);d++){
+      const v=arr[mkds(y,m,d)];
+      if(v==='p1')p1++;else if(v==='p2')p2++;else una++;
+    }
+  });
+  const tot=p1+p2;
+  const p1p=tot>0?Math.round(p1/tot*100):0;
+  const p2p=tot>0?100-p1p:0;
+  document.getElementById('stP1').textContent=p1;
+  document.getElementById('stP2').textContent=p2;
+  document.getElementById('stP1p').textContent=tot>0?` (${p1p}%)`:'';
+  document.getElementById('stP2p').textContent=tot>0?` (${p2p}%)`:'';
+  document.getElementById('sbarP1').style.width=p1p+'%';
+  document.getElementById('sbarP2').style.width=p2p+'%';
+  document.getElementById('stUna').textContent=`${una} unassigned`;
+}
+
+// ─── Pattern engine ────────────────────────────────────────────────────────
+// Returns the Saturday immediately before (or on) Sep 1 of the school year.
+// All patterns align their week boundaries to Saturdays.
+function getSaturdayRef(year){
+  const sep1=new Date(`${year}-09-01T00:00:00`);
+  const dow=sep1.getDay(); // 0=Sun … 6=Sat
+  const daysBack=(dow+1)%7;  // 0 when already Sat, else days to step back
+  const ref=new Date(sep1);
+  ref.setDate(ref.getDate()-daysBack);
+  return ref;
+}
+
+function getPatternValue(date, config){
+  const satRef=getSaturdayRef(curYear);
+  const diff=Math.floor((+new Date(date+'T00:00:00')-+satRef)/864e5);
+  const {type,startWith}=config;
+  const first=startWith==='p1'||startWith==='p1p2'?'p1':'p2';
+  const second=first==='p1'?'p2':'p1';
+
+  if(type==='weekly'){
+    return Math.floor(diff/7)%2===0?first:second;
+  }
+  if(type==='2255'){
+    const c=[first,first,second,second,first,first,first,first,first,second,second,second,second,second];
+    return c[((diff%14)+14)%14];
+  }
+  if(type==='223'){
+    // Wk1: P1 P1 P2 P2 P1 P1 P1  Wk2: P2 P2 P1 P1 P2 P2 P2
+    const c=[first,first,second,second,first,first,first,second,second,first,first,second,second,second];
+    return c[((diff%14)+14)%14];
+  }
+  if(type==='3443'){
+    // Wk1: P1 P1 P1 P2 P2 P2 P2  Wk2: P1 P1 P1 P1 P2 P2 P2
+    const c=[first,first,first,second,second,second,second,first,first,first,first,second,second,second];
+    return c[((diff%14)+14)%14];
+  }
+  if(type==='primary'){
+    const primary=first,sec=second;
+    const dt=new Date(date+'T00:00:00');
+    const dow=dt.getDay();
+    if(dow===3)return sec;
+    if(dow===5||dow===6){
+      // Find the Saturday of this weekend (Fri night belongs to the following Sat's week)
+      const thisSat=new Date(dt);
+      if(dow===5)thisSat.setDate(thisSat.getDate()+1);
+      const wks=Math.floor((+thisSat-+satRef)/(7*864e5));
+      if(wks%2===0)return sec;
+    }
+    return primary;
+  }
+  return first;
+}
+
+// ─── Single-mode presets ───────────────────────────────────────────────────
+function applyPreset(type,sw){
+  if(!confirm('Apply this arrangement to the whole school year? This will overwrite any existing plan.'))return;
+  arr={};
+  allDates(curYear).forEach(({ds})=>{arr[ds]=getPatternValue(ds,{type,startWith:sw})});
+  render();updateStats();autoSave();
+}
+
+// ─── Split mode ─────────────────────────────────────────────────────────────
+function setMode(mode){
+  splitMode=mode==='split';
+  document.getElementById('singleMode').style.display=splitMode?'none':'block';
+  document.getElementById('splitMode').style.display=splitMode?'block':'none';
+  document.getElementById('modeAll').classList.toggle('active',!splitMode);
+  document.getElementById('modeSplit').classList.toggle('active',splitMode);
+}
+
+function selectSplitPreset(target,type,sw,btn){
+  // Only handles term column now
+  document.querySelectorAll('[id^="t-"]').forEach(b=>b.classList.remove('sel-term'));
+  btn.classList.add('sel-term');
+  termPresetConfig={type,startWith:sw};
+  document.getElementById('termSelection').textContent=describePreset(termPresetConfig);
+  document.getElementById('termSelection').className='split-selection chosen';
+}
+
+function describePreset(c){
+  const f=c.startWith==='p1'||c.startWith==='p1p2'?p1n():p2n();
+  if(c.type==='weekly')return `Week on/week off, starting with ${f}`;
+  if(c.type==='2255')return `2–2–5–5 rotation, starting with ${f}`;
+  if(c.type==='223')return `2–2–3 schedule, starting with ${f}`;
+  if(c.type==='3443')return `3–4–4–3 schedule, starting with ${f}`;
+  if(c.type==='primary')return `${f} as primary carer`;
+  if(c.type==='fortnight')return `Custom fortnight pattern`;
+  return '';
+}
+
+// ─── Holiday period configuration ─────────────────────────────────────────
+const HOL_PERIOD_KEYS=['oct','xmas','feb','easter','may','summer'];
+const HOL_PERIOD_LABELS={oct:'October half term',xmas:'Christmas holidays',feb:'February half term',easter:'Easter holidays',may:'May half term',summer:'Summer holidays'};
+
+function getHolidayPeriod(ds){
+  const periods=getTermPeriods();
+  if(!periods||periods.length<6)return'summer';
+  const d=+new Date(ds+'T00:00:00');
+  const [t1s,t1e]=periods[0].map(s=>+new Date(s+'T00:00:00'));
+  const [t2s,t2e]=periods[1].map(s=>+new Date(s+'T00:00:00'));
+  const [t3s,t3e]=periods[2].map(s=>+new Date(s+'T00:00:00'));
+  const [t4s,t4e]=periods[3].map(s=>+new Date(s+'T00:00:00'));
+  const [t5s,t5e]=periods[4].map(s=>+new Date(s+'T00:00:00'));
+  const [t6s,t6e]=periods[5].map(s=>+new Date(s+'T00:00:00'));
+  if(d<t1s)return'summer';
+  if(d>t1e&&d<t2s)return'oct';
+  if(d>t2e&&d<t3s)return'xmas';
+  if(d>t3e&&d<t4s)return'feb';
+  if(d>t4e&&d<t5s)return'easter';
+  if(d>t5e&&d<t6s)return'may';
+  if(d>t6e)return'summer';
+  return'summer';
+}
+
+function getHolPeriodDateRanges(){
+  const periods=getTermPeriods();
+  if(!periods||periods.length<6)return{};
+  const fmt=ds=>new Date(ds+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  const next=ds=>{const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()+1);return d.toISOString().slice(0,10)};
+  const prev=ds=>{const d=new Date(ds+'T00:00:00');d.setDate(d.getDate()-1);return d.toISOString().slice(0,10)};
+  return{
+    oct:    `${fmt(next(periods[0][1]))} – ${fmt(prev(periods[1][0]))}`,
+    xmas:   `${fmt(next(periods[1][1]))} – ${fmt(prev(periods[2][0]))}`,
+    feb:    `${fmt(next(periods[2][1]))} – ${fmt(prev(periods[3][0]))}`,
+    easter: `${fmt(next(periods[3][1]))} – ${fmt(prev(periods[4][0]))}`,
+    may:    `${fmt(next(periods[4][1]))} – ${fmt(prev(periods[5][0]))}`,
+    summer: `${fmt(next(periods[5][1]))} – 31 Aug`,
+  };
+}
+
+function buildHolPeriodUI(){
+  const n1=p1n(),n2=p2n();
+  const opts=[
+    ['','No arrangement set'],
+    ['weekly|p1',`Week on/week off — ${n1} first`],
+    ['weekly|p2',`Week on/week off — ${n2} first`],
+    ['2255|p1',`2–2–5–5 rotation — ${n1} first`],
+    ['2255|p2',`2–2–5–5 rotation — ${n2} first`],
+    ['primary|p1p2',`Primary carer — ${n1} primary`],
+    ['primary|p2p1',`Primary carer — ${n2} primary`],
+    ['223|p1',`2–2–3 schedule — ${n1} first`],
+    ['223|p2',`2–2–3 schedule — ${n2} first`],
+    ['3443|p1',`3–4–4–3 schedule — ${n1} first`],
+    ['3443|p2',`3–4–4–3 schedule — ${n2} first`],
+    ['fortnight|','Custom fortnight ↓'],
+  ];
+  const dates=getHolPeriodDateRanges();
+  HOL_PERIOD_KEYS.forEach(key=>{
+    const sel=document.getElementById('hps-'+key);
+    if(!sel)return;
+    const c=holidayConfigs[key];
+    const curVal=c?`${c.type}|${c.startWith||''}`:'';
+    sel.innerHTML=opts.map(([v,t])=>`<option value="${v}"${v===curVal?' selected':''}>${t}</option>`).join('');
+    sel.className='hpr-select'+(c?' active':'');
+    const dateEl=document.getElementById('hpd-'+key);
+    if(dateEl&&dates[key])dateEl.textContent=dates[key];
+    // Restore per-period fortnight grid if it was previously selected
+    const ftWrap=document.getElementById('hpft-'+key);
+    if(ftWrap){
+      const show=curVal==='fortnight|';
+      ftWrap.style.display=show?'block':'none';
+      if(show) buildFtGrid('ftHol-'+key,'hol-'+key);
+    }
+  });
+}
+
+function setHolPeriod(key,selectEl){
+  const val=selectEl.value;
+  if(!val){
+    holidayConfigs[key]=null;
+  } else {
+    const[type,startWith]=val.split('|');
+    holidayConfigs[key]={type,startWith:startWith||''};
+  }
+  selectEl.className='hpr-select'+(val?' active':'');
+  // Show/hide and build this period's fortnight grid
+  const ftWrap=document.getElementById('hpft-'+key);
+  if(ftWrap){
+    const show=val==='fortnight|';
+    ftWrap.style.display=show?'block':'none';
+    if(show) buildFtGrid('ftHol-'+key,'hol-'+key);
+  }
+}
+
+function applySplitArrangement(){
+  const anyHol=Object.values(holidayConfigs).some(v=>v!==null);
+  if(!termPresetConfig&&!anyHol){alert('Please select at least one arrangement for term time or a holiday period.');return;}
+  if(!confirm('Apply these arrangements to the whole school year?'))return;
+  arr={};
+  const satRef=getSaturdayRef(curYear);
+  allDates(curYear).forEach(({ds})=>{
+    const hol=isHoliday(ds);
+    if(!hol){
+      if(termPresetConfig)arr[ds]=getPatternValue(ds,termPresetConfig);
+    }else{
+      const period=getHolidayPeriod(ds);
+      const config=holidayConfigs[period];
+      if(!config)return;
+      if(config.type==='fortnight'){
+        const tmpl=holFortnightTemplates[period];
+        if(tmpl){
+          const diff=Math.floor((+new Date(ds+'T00:00:00')-+satRef)/864e5);
+          const pos=((diff%14)+14)%14;
+          const val=tmpl[pos];
+          if(val)arr[ds]=val;
+        }
+      }else{
+        arr[ds]=getPatternValue(ds,config);
+      }
+    }
+  });
+  render();updateStats();autoSave();
+}
+
+// ─── School search ──────────────────────────────────────────────────────────
+async function doSchoolSearch(){
+  const q=document.getElementById('schoolSearch').value.trim();
+  if(q.length<3){showSearchMsg('Please enter at least 3 characters.');return;}
+  const btn=document.getElementById('searchBtn');
+  btn.disabled=true;
+  btn.innerHTML='<span class="spinner"></span>Searching…';
+  const res=document.getElementById('searchResults');
+  res.style.display='block';
+  res.innerHTML='<div class="search-msg"><span class="spinner"></span>Searching for schools…</div>';
+
+  try{
+    const url=`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=gb&limit=20&q=${encodeURIComponent(q)}`;
+    const r=await fetch(url,{headers:{'Accept-Language':'en','User-Agent':'child-arrangements-planner/1.0'}});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const data=await r.json();
+
+    // Filter to school-like results
+    const schools=data.filter(item=>{
+      const name=(item.address?.amenity||item.display_name||'').toLowerCase();
+      const type=(item.type||'').toLowerCase();
+      return type==='school'||['school','academy','primary','secondary','college','infant','junior','nursery','grammar'].some(w=>name.includes(w));
+    }).slice(0,8);
+
+    if(schools.length===0){
+      res.innerHTML='<div class="search-msg">No schools found. Try a different name or use the local authority selector below.</div>';
+    }else{
+      res.innerHTML='';
+      schools.forEach(item=>{
+        const addr=item.address||{};
+        const name=addr.amenity||addr.school||item.display_name.split(',')[0];
+        const la=addr.county||addr.city_district||addr.borough||addr.city||addr.state_district||'';
+        const town=addr.town||addr.city||addr.suburb||addr.village||'';
+        const postcode=addr.postcode||'';
+        const row=document.createElement('div');
+        row.className='search-result-item';
+        row.innerHTML=`<div class="search-result-name">${escHtml(name)}</div><div class="search-result-meta">${[town,la,postcode].filter(Boolean).join(' &bull; ')}</div>`;
+        row.onclick=()=>selectSchool({name,la,town,postcode,raw:item});
+        res.appendChild(row);
+      });
+    }
+  }catch(e){
+    res.innerHTML='<div class="search-msg">Search unavailable (network error). Please select your local authority below instead.</div>';
+  }
+
+  btn.disabled=false;
+  btn.textContent='Search';
+}
+
+function escHtml(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function showSearchMsg(msg){
+  const res=document.getElementById('searchResults');
+  res.style.display='block';
+  res.innerHTML=`<div class="search-msg">${msg}</div>`;
+}
+
+function selectSchool(info){
+  document.getElementById('searchResults').style.display='none';
+  document.getElementById('selectedSchoolBox').style.display='block';
+  document.getElementById('selSchoolName').textContent=info.name;
+  document.getElementById('selSchoolMeta').textContent=[info.town,info.la,info.postcode].filter(Boolean).join(' • ');
+
+  // Find LA key
+  const laKey=findLAKey(info.la);
+  activeLAKey=laKey;
+  selectedSchoolData=info;
+
+  const hasSpecific=laKey!=='national'&&TERM_PERIODS[laKey]&&TERM_PERIODS[laKey][curYear];
+  const laLabel=laKey==='national'?(info.la||'this area'):(laKey.charAt(0).toUpperCase()+laKey.slice(1));
+  document.getElementById('selSchoolDates').innerHTML=hasSpecific
+    ?`Using <strong>${laLabel}</strong> term dates. <em>Verify exact dates with the school &mdash; academy and free schools may differ.</em>`
+    :`Using approximate national term dates for <strong>${info.la||'this area'}</strong>. Please verify with the school or <a href="https://www.google.com/search?q=${encodeURIComponent((info.la||'')+'%20term+dates+'+curYear)}" target="_blank" rel="noopener">check the LA website</a>.`;
+
+  // Sync LA dropdown
+  const sel=document.getElementById('laSelect');
+  for(let i=0;i<sel.options.length;i++){
+    if(sel.options[i].text.toLowerCase()===info.la.toLowerCase()){sel.value=sel.options[i].value;break;}
+  }
+
+  render();buildHolPeriodUI();
+}
+
+function findLAKey(laName){
+  if(!laName)return'national';
+  const n=laName.toLowerCase().trim();
+  for(const key of Object.keys(TERM_PERIODS)){
+    if(key==='national')continue;
+    if(n.includes(key)||key.includes(n.split(' ')[0]))return key;
+  }
+  return'national';
+}
+
+function clearSchool(){
+  selectedSchoolData=null;
+  activeLAKey='national';
+  document.getElementById('selectedSchoolBox').style.display='none';
+  document.getElementById('searchResults').style.display='none';
+  document.getElementById('schoolSearch').value='';
+  document.getElementById('laSelect').value='';
+  render();
+}
+
+function selectLA(){
+  const val=document.getElementById('laSelect').value;
+  if(!val){activeLAKey='national';clearSchool();return;}
+  const laKey=findLAKey(val);
+  activeLAKey=laKey;
+  // Show as selected school
+  document.getElementById('selectedSchoolBox').style.display='block';
+  document.getElementById('selSchoolName').textContent=val+' Local Authority';
+  document.getElementById('selSchoolMeta').textContent='Selected manually';
+  const hasSpecific=laKey!=='national'&&TERM_PERIODS[laKey]&&TERM_PERIODS[laKey][curYear];
+  document.getElementById('selSchoolDates').textContent=hasSpecific
+    ?`Using specific term dates for ${val}.`
+    :`Using approximate national term dates for ${val}.`;
+  render();buildHolPeriodUI();
+}
+
+// ─── Names ──────────────────────────────────────────────────────────────────
+function updateNames(){
+  const n1=p1n(),n2=p2n();
+  document.querySelectorAll('.pn1').forEach(el=>el.textContent=n1);
+  document.querySelectorAll('.pn2').forEach(el=>el.textContent=n2);
+}
+
+// ─── Persistence ─────────────────────────────────────────────────────────────
+function storageKey(){return`ca_${curYear}`}
+function autoSave(){
+  try{localStorage.setItem(storageKey(),JSON.stringify({arr,p1:p1n(),p2:p2n(),laKey:activeLAKey}));}catch(e){}
+}
+function doSave(){autoSave();alert('Progress saved to this browser.');}
+function loadSaved(){
+  try{
+    const raw=localStorage.getItem(storageKey());
+    if(raw){
+      const d=JSON.parse(raw);
+      arr=d.arr||{};
+      if(d.p1)document.getElementById('p1Name').value=d.p1;
+      if(d.p2)document.getElementById('p2Name').value=d.p2;
+      if(d.laKey&&d.laKey!=='national'){activeLAKey=d.laKey;}
+      updateNames();
+    }else{arr={};}
+  }catch(e){arr={};}
+}
+
+// ─── Clear / Export ──────────────────────────────────────────────────────────
+function doClear(){
+  if(!confirm('Clear all arrangements for this school year?'))return;
+  arr={};render();updateStats();autoSave();
+}
+
+function doExportCSV(){
+  const DFN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  let csv=`Date,Day,With,Term or Holiday\n`;
+  allDates(curYear).forEach(({ds})=>{
+    const dt=new Date(ds+'T00:00:00');
+    const w=DFN[dt.getDay()];
+    const v=arr[ds];
+    const with_=v==='p1'?p1n():v==='p2'?p2n():'Unassigned';
+    const termHol=isHoliday(ds)?'Holiday':'Term';
+    csv+=`${ds},${w},${with_},${termHol}\n`;
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`child-arrangements-${curYear}-${curYear+1}.csv`;
+  a.click();
+}
+
+// ─── Custom fortnight templates ───────────────────────────────────────────
+let fortnightTemplate     = new Array(14).fill(null); // single mode
+let termFortnightTemplate = new Array(14).fill(null); // split: term
+// Per-holiday-period templates
+let holFortnightTemplates = {
+  oct:new Array(14).fill(null), xmas:new Array(14).fill(null),
+  feb:new Array(14).fill(null), easter:new Array(14).fill(null),
+  may:new Array(14).fill(null), summer:new Array(14).fill(null),
+};
+
+const FT_DAY_LABELS = ['Sat','Sun','Mon','Tue','Wed','Thu','Fri'];
+
+function getFtTemplate(target){
+  if(target==='term')   return termFortnightTemplate;
+  if(target==='single') return fortnightTemplate;
+  // 'hol-oct', 'hol-xmas', etc.
+  if(target.startsWith('hol-')) return holFortnightTemplates[target.slice(4)];
+  return fortnightTemplate;
+}
+
+function buildFtGrid(containerId, target){
+  const container=document.getElementById(containerId);
+  if(!container) return;
+  container.innerHTML='';
+  const template=getFtTemplate(target);
+
+  // Day-name label row
+  const labelRow=document.createElement('div');
+  labelRow.className='ft-label-row';
+  const spacer=document.createElement('div');
+  spacer.className='ft-week-lbl';
+  labelRow.appendChild(spacer);
+  FT_DAY_LABELS.forEach(d=>{
+    const lbl=document.createElement('div');
+    lbl.className='ft-day-lbl';
+    lbl.textContent=d;
+    labelRow.appendChild(lbl);
+  });
+  container.appendChild(labelRow);
+
+  // Two week rows
+  [0,1].forEach(week=>{
+    const row=document.createElement('div');
+    row.className='ft-row';
+    const wlbl=document.createElement('div');
+    wlbl.className='ft-week-lbl';
+    wlbl.textContent=`Wk ${week+1}`;
+    row.appendChild(wlbl);
+    for(let d=0;d<7;d++){
+      const pos=week*7+d;
+      const cell=document.createElement('div');
+      cell.className='ft-day'+(template[pos]?' '+template[pos]:'');
+      cell.title=FT_DAY_LABELS[d]+' of week '+(week+1);
+      cell.addEventListener('mousedown',e=>{e.preventDefault();dragging=true;paintFtCell(cell,template,containerId,target)});
+      cell.addEventListener('mouseover',()=>{if(dragging)paintFtCell(cell,template,containerId,target)});
+      cell.addEventListener('touchstart',e=>{e.preventDefault();dragging=true;paintFtCell(cell,template,containerId,target)},{passive:false});
+      cell.addEventListener('touchmove',e=>{
+        e.preventDefault();
+        const t=e.touches[0];
+        const el=document.elementFromPoint(t.clientX,t.clientY);
+        if(el&&el.classList.contains('ft-day')&&el.closest('#'+containerId)){
+          paintFtCell(el,template,containerId,target);
+        }
+      },{passive:false});
+      row.appendChild(cell);
+    }
+    container.appendChild(row);
+  });
+}
+
+function paintFtCell(cell, template, containerId, target){
+  // Find position of this cell within its container
+  const container=document.getElementById(containerId);
+  const cells=[...container.querySelectorAll('.ft-day')];
+  const pos=cells.indexOf(cell);
+  if(pos<0) return;
+  const val=brush==='clr'?null:brush;
+  template[pos]=val;
+  cell.className='ft-day'+(val?' '+val:'');
+}
+
+function clearFtTemplate(target){
+  const t=getFtTemplate(target);
+  t.fill(null);
+  let id;
+  if(target==='term')   id='ftTerm';
+  else if(target==='single') id='ftSingle';
+  else if(target.startsWith('hol-')) id='ftHol-'+target.slice(4);
+  else return;
+  buildFtGrid(id,target);
+}
+
+function applyFortnightPreset(target){
+  const template=getFtTemplate(target);
+  const filled=template.filter(v=>v!==null).length;
+  if(filled===0){alert('Paint at least one day in the fortnight template first.');return;}
+  const where=target==='single'?'the whole year':target==='term'?'term time days':'school holiday days';
+  if(!confirm(`Repeat this fortnight pattern across ${where}?`))return;
+
+  const satRef=getSaturdayRef(curYear);
+  allDates(curYear).forEach(({ds})=>{
+    if(target==='term'&&isHoliday(ds))return;
+    if(target==='hol'&&!isHoliday(ds))return;
+    const diff=Math.floor((+new Date(ds+'T00:00:00')-+satRef)/864e5);
+    const pos=((diff%14)+14)%14;
+    const val=template[pos];
+    if(val) arr[ds]=val; else delete arr[ds];
+  });
+  render();updateStats();autoSave();
+}
+
+// ─── School year selector ──────────────────────────────────────────────────
+function initYearSelector(){
+  const sel=document.getElementById('schoolYear');
+  const now=new Date();
+  const cur=now.getMonth()>=8?now.getFullYear():now.getFullYear()-1;
+  for(let y=cur-1;y<=cur+3;y++){
+    const o=document.createElement('option');
+    o.value=y;
+    o.textContent=`${y}/${String(y+1).slice(-2)} School Year`;
+    if(y===cur)o.selected=true;
+    sel.appendChild(o);
+  }
+  curYear=cur;
+  sel.addEventListener('change',()=>{
+    curYear=parseInt(sel.value);
+    loadSaved();render();updateStats();buildHolPeriodUI();
+  });
+}
+
+// ─── Populate LA dropdown ──────────────────────────────────────────────────
+function initLADropdown(){
+  const sel=document.getElementById('laSelect');
+  LA_LIST.forEach(la=>{
+    const o=document.createElement('option');
+    o.value=la;o.textContent=la;
+    sel.appendChild(o);
+  });
+}
+
+// ─── Boot ───────────────────────────────────────────────────────────────────
+initYearSelector();
+initLADropdown();
+loadSaved();
+render();
+updateStats();
+buildFtGrid('ftSingle','single');
+buildFtGrid('ftTerm','term');
+buildHolPeriodUI(); // also builds any active per-period fortnight grids
+
+document.getElementById('p1Name').addEventListener('input',()=>{updateNames();buildHolPeriodUI();render();updateStats();autoSave()});
+document.getElementById('p2Name').addEventListener('input',()=>{updateNames();buildHolPeriodUI();render();updateStats();autoSave()});
+</script>
+</body>
+</html>
